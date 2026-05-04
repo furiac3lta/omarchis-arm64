@@ -164,6 +164,60 @@ install_user_configs() {
   cp "$OMARCHY_PATH/default/bashrc" "$HOME/.bashrc"
 
   ln -sfn "$OMARCHY_PATH/bin/omarchy" "$HOME/.local/bin/omarchy"
+  ln -sfn "$OMARCHY_PATH/bin/omarchy-arch-arm64-fix-utm-logitech-keys" "$HOME/.local/bin/omarchy-arch-arm64-fix-utm-logitech-keys"
+}
+
+configure_arm64_desktop_safety() {
+  info "Applying ARM64 desktop compatibility defaults"
+
+  mkdir -p \
+    "$HOME/.config/alacritty" \
+    "$HOME/.config/gtk-3.0" \
+    "$HOME/.config/gtk-4.0" \
+    "$HOME/.config/hypr" \
+    "$HOME/.icons/default" \
+    "$HOME/.local/state/omarchy/toggles/hypr"
+
+  touch "$HOME/.local/state/omarchy/toggles/hypr/empty.conf"
+
+  cat >"$HOME/.icons/default/index.theme" <<'EOF'
+[Icon Theme]
+Inherits=Adwaita
+EOF
+
+  cat >"$HOME/.config/gtk-3.0/settings.ini" <<'EOF'
+[Settings]
+gtk-cursor-theme-name=Adwaita
+gtk-cursor-theme-size=24
+EOF
+
+  cat >"$HOME/.config/gtk-4.0/settings.ini" <<'EOF'
+[Settings]
+gtk-cursor-theme-name=Adwaita
+gtk-cursor-theme-size=24
+EOF
+
+  cat >"$HOME/.config/alacritty/alacritty.toml" <<'EOF'
+[font]
+size = 12
+
+[colors.primary]
+background = "#111111"
+foreground = "#eeeeee"
+
+[colors.cursor]
+text = "#111111"
+cursor = "#eeeeee"
+EOF
+
+  grep -qxF 'env = XCURSOR_THEME,Adwaita' "$HOME/.config/hypr/envs.conf" 2>/dev/null || \
+    echo 'env = XCURSOR_THEME,Adwaita' >>"$HOME/.config/hypr/envs.conf"
+  grep -qxF 'env = XCURSOR_SIZE,24' "$HOME/.config/hypr/envs.conf" 2>/dev/null || \
+    echo 'env = XCURSOR_SIZE,24' >>"$HOME/.config/hypr/envs.conf"
+  grep -qxF 'exec-once = hyprctl setcursor Adwaita 24' "$HOME/.config/hypr/autostart.conf" 2>/dev/null || \
+    echo 'exec-once = hyprctl setcursor Adwaita 24' >>"$HOME/.config/hypr/autostart.conf"
+
+  command -v hyprctl >/dev/null 2>&1 && hyprctl setcursor Adwaita 24 >/dev/null 2>&1 || true
 }
 
 install_applications() {
@@ -223,11 +277,13 @@ install_login_themes() {
     run sudo cp -a "$OMARCHY_PATH/default/sddm/omarchy" /usr/share/sddm/themes/omarchy
   fi
 
-  if command -v plymouth-set-default-theme >/dev/null 2>&1 && [[ -d $OMARCHY_PATH/default/plymouth ]]; then
+  if [[ ${OMARCHY_ARCH_ARM64_ENABLE_PLYMOUTH:-0} == 1 ]] && command -v plymouth-set-default-theme >/dev/null 2>&1 && [[ -d $OMARCHY_PATH/default/plymouth ]]; then
     run sudo mkdir -p /usr/share/plymouth/themes/omarchy
     run sudo cp -a "$OMARCHY_PATH/default/plymouth/." /usr/share/plymouth/themes/omarchy/
     run sudo plymouth-set-default-theme omarchy || true
     command -v mkinitcpio >/dev/null 2>&1 && run sudo mkinitcpio -P || true
+  else
+    info "Skipping Plymouth on ARM64. Set OMARCHY_ARCH_ARM64_ENABLE_PLYMOUTH=1 to enable it."
   fi
 }
 
@@ -235,18 +291,21 @@ install_session() {
   info "Installing Omarchy Wayland session"
 
   local session_src="$OMARCHY_PATH/default/wayland-sessions/omarchy.desktop"
-  local session_dir="/usr/local/share/wayland-sessions"
-  run sudo mkdir -p "$session_dir"
+  local local_session_dir="/usr/local/share/wayland-sessions"
+  local system_session_dir="/usr/share/wayland-sessions"
+  run sudo mkdir -p "$local_session_dir" "$system_session_dir"
 
+  local tmp
+  tmp="$(mktemp)"
   if command -v uwsm >/dev/null 2>&1; then
-    run sudo cp "$session_src" "$session_dir/omarchy.desktop"
+    cp "$session_src" "$tmp"
   else
-    local tmp
-    tmp="$(mktemp)"
     sed 's|^Name=.*|Name=Omarchy (Hyprland ARM64)|; s|^Comment=.*|Comment=Omarchy Hyprland session for Arch ARM64|; s|^Exec=.*|Exec=Hyprland|; s|^TryExec=.*|TryExec=Hyprland|' "$session_src" >"$tmp"
-    run sudo cp "$tmp" "$session_dir/omarchy.desktop"
-    rm -f "$tmp"
   fi
+
+  run sudo install -m 0644 "$tmp" "$local_session_dir/omarchy.desktop"
+  run sudo install -m 0644 "$tmp" "$system_session_dir/omarchy.desktop"
+  rm -f "$tmp"
 }
 
 install_compat_shims() {
@@ -324,6 +383,7 @@ main() {
   install_default_flatpaks
   install_mise_and_node
   install_user_configs
+  configure_arm64_desktop_safety
   install_compat_shims
   install_applications
   install_theme

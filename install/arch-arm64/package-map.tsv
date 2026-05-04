@@ -25,8 +25,8 @@ omarchy-nvim	skip	Omarchy package unavailable on Arch ARM64.
 omarchy-walker	skip	Omarchy package unavailable on Arch ARM64; menu falls back to wofi/rofi.
 pinta	skip	Package may be unavailable on Arch ARM64.
 python-terminaltexteffects	skip	Package unavailable on Arch ARM64 default repos.
-signal-desktop	flatpak	org.signal.Signal
-spotify	flatpak	com.spotify.Client
+signal-desktop	skip	Signal Flatpak is not consistently available on Flathub aarch64.
+spotify	skip	Spotify Flatpak is not consistently available on Flathub aarch64.
 swayosd	skip	Package may be unavailable on Arch ARM64; script tolerates missing service.
 tobi-try	skip	Omarchy package unavailable on Arch ARM64.
 ttf-ia-writer	skip	Package unavailable on Arch ARM64 default repos.
