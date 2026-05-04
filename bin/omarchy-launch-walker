@@ -1,0 +1,41 @@
+#!/bin/bash
+
+# omarchy:summary=Launch Walker and ensure its Elephant data provider is running
+
+if ! command -v walker >/dev/null 2>&1; then
+  if [[ $1 == "--dmenu" ]]; then
+    shift
+    if command -v wofi >/dev/null 2>&1; then
+      exec wofi --dmenu "$@"
+    elif command -v fuzzel >/dev/null 2>&1; then
+      exec fuzzel --dmenu "$@"
+    elif command -v rofi >/dev/null 2>&1; then
+      exec rofi -dmenu "$@"
+    else
+      notify-send "Omarchy" "Install walker, wofi, fuzzel or rofi for menus."
+      exit 1
+    fi
+  fi
+
+  if command -v wofi >/dev/null 2>&1; then
+    exec wofi --show drun "$@"
+  elif command -v fuzzel >/dev/null 2>&1; then
+    exec fuzzel "$@"
+  elif command -v rofi >/dev/null 2>&1; then
+    exec rofi -show drun "$@"
+  else
+    notify-send "Omarchy" "Install walker, wofi, fuzzel or rofi for app launching."
+    exit 1
+  fi
+fi
+
+if ! pgrep -x elephant > /dev/null; then
+  setsid uwsm-app -- elephant &
+fi
+
+# Ensure walker service is running
+if ! pgrep -f "walker --gapplication-service" > /dev/null; then
+  setsid uwsm-app -- env GSK_RENDERER=cairo walker --gapplication-service &
+fi
+
+exec walker --width 644 --maxheight 300 --minheight 300 "$@"

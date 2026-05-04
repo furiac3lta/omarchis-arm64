@@ -1,0 +1,39 @@
+# package<TAB>backend<TAB>replacement
+# backend values: pacman, flatpak, skip
+
+1password-beta	flatpak	com.onepassword.OnePassword
+1password-cli	skip	1Password CLI is x86/vendor-specific.
+aether	skip	Omarchy package unavailable on Arch ARM64.
+asdcontrol	skip	ASUS control package is hardware-specific.
+bluetui	skip	Package unavailable on Arch ARM64 default repos.
+claude-code	skip	Installed through NPX wrapper as claude.
+cliamp	skip	Package unavailable on Arch ARM64 default repos.
+dotnet-runtime-9.0	skip	Use mise or upstream .NET packages manually on ARM64.
+gpu-screen-recorder	skip	GPU recorder support is hardware/driver-specific on ARM64.
+hyprland-guiutils	skip	Package unavailable on Arch ARM64 default repos.
+hyprland-preview-share-picker	skip	Package unavailable on Arch ARM64 default repos.
+hyprsunset	skip	Package unavailable on Arch ARM64 default repos.
+impala	skip	Package unavailable on Arch ARM64 default repos.
+kernel-modules-hook	skip	Omarchy package unavailable on Arch ARM64.
+kvantum-qt5	pacman	kvantum
+lazydocker	skip	Install manually or through Go if needed.
+localsend	flatpak	org.localsend.localsend_app
+mariadb-libs	pacman	mariadb-libs
+nvim	pacman	neovim
+obsidian	flatpak	md.obsidian.Obsidian
+omarchy-nvim	skip	Omarchy package unavailable on Arch ARM64.
+omarchy-walker	skip	Omarchy package unavailable on Arch ARM64; menu falls back to wofi/rofi.
+pinta	skip	Package may be unavailable on Arch ARM64.
+python-terminaltexteffects	skip	Package unavailable on Arch ARM64 default repos.
+signal-desktop	flatpak	org.signal.Signal
+spotify	flatpak	com.spotify.Client
+swayosd	skip	Package may be unavailable on Arch ARM64; script tolerates missing service.
+tobi-try	skip	Omarchy package unavailable on Arch ARM64.
+ttf-ia-writer	skip	Package unavailable on Arch ARM64 default repos.
+typora	skip	Vendor package is x86-specific.
+tzupdate	skip	Package unavailable on Arch ARM64 default repos.
+ufw-docker	skip	Package unavailable on Arch ARM64 default repos.
+usage	skip	Package unavailable on Arch ARM64 default repos.
+uwsm	skip	If unavailable, installer uses direct Hyprland + uwsm-app shim.
+wiremix	skip	Package unavailable on Arch ARM64 default repos.
+yay	skip	AUR helper is optional and often not prebuilt on Arch ARM64.

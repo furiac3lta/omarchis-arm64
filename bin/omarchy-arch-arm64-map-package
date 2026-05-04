@@ -1,0 +1,27 @@
+#!/bin/bash
+
+# omarchy:summary=Map an Omarchy package name to an Arch ARM64 backend replacement.
+# omarchy:args=<package> [backend]
+
+pkg="${1:-}"
+backend_filter="${2:-}"
+map_file="${OMARCHY_PATH:-$HOME/.local/share/omarchy}/install/arch-arm64/package-map.tsv"
+
+[[ -n $pkg ]] || exit 1
+
+if [[ -f $map_file ]]; then
+  line=$(awk -F '\t' -v pkg="$pkg" '$1 == pkg { print $2 "\t" $3; exit }' "$map_file")
+  if [[ -n $line ]]; then
+    backend="${line%%$'\t'*}"
+    replacement="${line#*$'\t'}"
+
+    [[ -z $backend_filter || $backend == "$backend_filter" ]] || exit 0
+    [[ $backend == "skip" ]] && exit 0
+
+    printf '%s\n' "$replacement"
+    exit 0
+  fi
+fi
+
+[[ -n $backend_filter && $backend_filter != "pacman" ]] && exit 0
+printf '%s\n' "$pkg"

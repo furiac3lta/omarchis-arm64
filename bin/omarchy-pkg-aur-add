@@ -1,0 +1,24 @@
+#!/bin/bash
+
+# omarchy:summary=Add the named packages to the system from the AUR if they're missing. Returns false if it couldn't be done.
+# omarchy:args=<packages...>
+
+if [[ $(uname -m) == "aarch64" || $(uname -m) == "arm64" ]] && [[ -f ${OMARCHY_PATH:-$HOME/.local/share/omarchy}/install/arch-arm64/package-map.tsv ]]; then
+  echo -e "\033[33mAUR is not assumed on Arch ARM64; trying mapped pacman/Flatpak packages instead.\033[0m" >&2
+  omarchy-pkg-add "$@"
+  exit 0
+fi
+
+if omarchy-pkg-missing "$@"; then
+  yay -S --noconfirm --needed "$@" || exit 1
+fi
+
+for pkg in "$@"; do
+  # Secondary check to handle states where pacman doesn't actually register an error
+  if ! pacman -Q "$pkg" &>/dev/null; then
+    echo -e "\033[31mError: Package '$pkg' did not install\033[0m" >&2
+    exit 1
+  fi
+done
+
+exit 0

@@ -1,0 +1,74 @@
+#!/bin/bash
+
+# omarchy:summary=Install Arch packages if they are missing
+# omarchy:group=install
+# omarchy:name=package
+# omarchy:args=<packages...>
+# omarchy:examples=omarchy install package jq ripgrep
+# omarchy:requires-sudo=true
+
+if [[ $(uname -m) == "aarch64" || $(uname -m) == "arm64" ]] && [[ -f ${OMARCHY_PATH:-$HOME/.local/share/omarchy}/install/arch-arm64/package-map.tsv ]]; then
+  pacman_packages=()
+  flatpak_packages=()
+
+  for pkg in "$@"; do
+    map_file="${OMARCHY_PATH:-$HOME/.local/share/omarchy}/install/arch-arm64/package-map.tsv"
+    mapped_line=$(awk -F '\t' -v pkg="$pkg" '$1 == pkg { print $2 "\t" $3; exit }' "$map_file")
+
+    if [[ -n $mapped_line ]]; then
+      backend="${mapped_line%%$'\t'*}"
+      replacement="${mapped_line#*$'\t'}"
+      case "$backend" in
+      pacman) pkg="$replacement" ;;
+      flatpak)
+        flatpak_packages+=("$replacement")
+        continue
+        ;;
+      skip)
+        echo -e "\033[33mSkipping '$pkg' on Arch ARM64: $replacement\033[0m" >&2
+        continue
+        ;;
+      esac
+    fi
+
+    pacman -Q "$pkg" &>/dev/null || pacman_packages+=("$pkg")
+  done
+
+  if ((${#pacman_packages[@]})); then
+    available=()
+    for pkg in "${pacman_packages[@]}"; do
+      if pacman -Si "$pkg" >/dev/null 2>&1 || pacman -Sgq "$pkg" >/dev/null 2>&1; then
+        available+=("$pkg")
+      else
+        echo -e "\033[33mSkipping '$pkg': unavailable in Arch ARM64 pacman repos\033[0m" >&2
+      fi
+    done
+    ((${#available[@]})) && sudo pacman -S --noconfirm --needed "${available[@]}" || true
+  fi
+
+  if ((${#flatpak_packages[@]})); then
+    if ! command -v flatpak &>/dev/null; then
+      sudo pacman -S --noconfirm --needed flatpak || exit 1
+    fi
+    sudo flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo || true
+    for app_id in "${flatpak_packages[@]}"; do
+      flatpak install -y flathub "$app_id" || echo -e "\033[33mFlatpak install failed for '$app_id'\033[0m" >&2
+    done
+  fi
+
+  exit 0
+fi
+
+if omarchy-pkg-missing "$@"; then
+  sudo pacman -S --noconfirm --needed "$@" || exit 1
+fi
+
+for pkg in "$@"; do
+  # Secondary check to handle states where pacman doesn't actually register an error
+  if ! pacman -Q "$pkg" &>/dev/null; then
+    echo -e "\033[31mError: Package '$pkg' did not install\033[0m" >&2
+    exit 1
+  fi
+done
+
+exit 0

@@ -1,0 +1,19 @@
+#!/bin/bash
+
+# omarchy:summary=Launch mapped Flatpak app for a package name.
+# omarchy:args=<packages...>
+
+for pkg in "$@"; do
+  for map_file in \
+    "${OMARCHY_PATH:-$HOME/.local/share/omarchy}/install/arch-arm64/package-map.tsv" \
+    "${OMARCHY_PATH:-$HOME/.local/share/omarchy}/install/parrot/package-map.tsv"; do
+    [[ -f $map_file ]] || continue
+    app_id=$(awk -F '\t' -v pkg="$pkg" '$1 == pkg && $2 == "flatpak" { print $3; exit }' "$map_file")
+    [[ -n $app_id ]] || continue
+
+    setsid gtk-launch "$app_id" >/dev/null 2>&1 && exit 0
+    setsid flatpak run "$app_id" >/dev/null 2>&1 && exit 0
+  done
+done
+
+exit 1
