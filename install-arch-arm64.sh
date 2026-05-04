@@ -165,6 +165,7 @@ install_user_configs() {
 
   ln -sfn "$OMARCHY_PATH/bin/omarchy" "$HOME/.local/bin/omarchy"
   ln -sfn "$OMARCHY_PATH/bin/omarchy-arch-arm64-fix-utm-logitech-keys" "$HOME/.local/bin/omarchy-arch-arm64-fix-utm-logitech-keys"
+  ln -sfn "$OMARCHY_PATH/bin/omarchy-arch-arm64-fix-visuals" "$HOME/.local/bin/omarchy-arch-arm64-fix-visuals"
 }
 
 configure_arm64_desktop_safety() {

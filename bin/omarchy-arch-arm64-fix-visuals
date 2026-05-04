@@ -1,0 +1,195 @@
+#!/bin/bash
+
+# omarchy:summary=Fix visible cursor, terminal colors, GTK/Qt themes and common desktop visuals on Arch ARM64/UTM.
+
+set -euo pipefail
+
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
+DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+BACKUP_DIR="$STATE_HOME/omarchy/visual-fix-backup-$(date +%Y%m%d-%H%M%S)"
+
+info() {
+  printf '\033[32m%s\033[0m\n' "$*"
+}
+
+warn() {
+  printf '\033[33m%s\033[0m\n' "$*" >&2
+}
+
+backup() {
+  local path="$1"
+  [[ -e $path || -L $path ]] || return 0
+  mkdir -p "$BACKUP_DIR/$(dirname "${path#$HOME/}")"
+  cp -a "$path" "$BACKUP_DIR/${path#$HOME/}"
+}
+
+set_cursor_theme() {
+  info "Fixing cursor theme"
+
+  mkdir -p "$HOME/.icons/default" "$CONFIG_HOME/gtk-3.0" "$CONFIG_HOME/gtk-4.0" "$CONFIG_HOME/hypr"
+
+  backup "$HOME/.icons/default/index.theme"
+  cat >"$HOME/.icons/default/index.theme" <<'EOF'
+[Icon Theme]
+Inherits=Adwaita
+EOF
+
+  for gtk_version in gtk-3.0 gtk-4.0; do
+    backup "$CONFIG_HOME/$gtk_version/settings.ini"
+    cat >"$CONFIG_HOME/$gtk_version/settings.ini" <<'EOF'
+[Settings]
+gtk-theme-name=Adwaita-dark
+gtk-icon-theme-name=Adwaita
+gtk-cursor-theme-name=Adwaita
+gtk-cursor-theme-size=28
+gtk-application-prefer-dark-theme=true
+EOF
+  done
+
+  touch "$CONFIG_HOME/hypr/envs.conf" "$CONFIG_HOME/hypr/autostart.conf"
+  grep -qxF 'env = XCURSOR_THEME,Adwaita' "$CONFIG_HOME/hypr/envs.conf" || echo 'env = XCURSOR_THEME,Adwaita' >>"$CONFIG_HOME/hypr/envs.conf"
+  grep -qxF 'env = XCURSOR_SIZE,28' "$CONFIG_HOME/hypr/envs.conf" || echo 'env = XCURSOR_SIZE,28' >>"$CONFIG_HOME/hypr/envs.conf"
+  grep -qxF 'env = HYPRCURSOR_THEME,Adwaita' "$CONFIG_HOME/hypr/envs.conf" || echo 'env = HYPRCURSOR_THEME,Adwaita' >>"$CONFIG_HOME/hypr/envs.conf"
+  grep -qxF 'env = HYPRCURSOR_SIZE,28' "$CONFIG_HOME/hypr/envs.conf" || echo 'env = HYPRCURSOR_SIZE,28' >>"$CONFIG_HOME/hypr/envs.conf"
+  grep -qxF 'exec-once = hyprctl setcursor Adwaita 28' "$CONFIG_HOME/hypr/autostart.conf" || echo 'exec-once = hyprctl setcursor Adwaita 28' >>"$CONFIG_HOME/hypr/autostart.conf"
+
+  command -v hyprctl >/dev/null 2>&1 && hyprctl setcursor Adwaita 28 >/dev/null 2>&1 || true
+}
+
+set_gnome_gtk_theme() {
+  info "Fixing GTK/Nautilus theme"
+
+  if command -v gsettings >/dev/null 2>&1; then
+    gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' || true
+    gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark' || true
+    gsettings set org.gnome.desktop.interface icon-theme 'Adwaita' || true
+    gsettings set org.gnome.desktop.interface cursor-theme 'Adwaita' || true
+    gsettings set org.gnome.desktop.interface cursor-size 28 || true
+  fi
+}
+
+set_terminal_themes() {
+  info "Fixing terminal colors"
+
+  mkdir -p "$CONFIG_HOME/alacritty" "$CONFIG_HOME/kitty" "$CONFIG_HOME/ghostty"
+
+  backup "$CONFIG_HOME/alacritty/alacritty.toml"
+  cat >"$CONFIG_HOME/alacritty/alacritty.toml" <<'EOF'
+[font]
+size = 12
+
+[colors.primary]
+background = "#101014"
+foreground = "#f2f2f2"
+
+[colors.normal]
+black = "#1f2335"
+red = "#ff757f"
+green = "#c3e88d"
+yellow = "#ffc777"
+blue = "#82aaff"
+magenta = "#c099ff"
+cyan = "#86e1fc"
+white = "#f2f2f2"
+
+[colors.cursor]
+text = "#101014"
+cursor = "#ffffff"
+EOF
+
+  backup "$CONFIG_HOME/kitty/kitty.conf"
+  cat >"$CONFIG_HOME/kitty/kitty.conf" <<'EOF'
+font_size 12
+background #101014
+foreground #f2f2f2
+cursor #ffffff
+cursor_text_color #101014
+selection_background #3d59a1
+selection_foreground #ffffff
+EOF
+
+  backup "$CONFIG_HOME/ghostty/config"
+  cat >"$CONFIG_HOME/ghostty/config" <<'EOF'
+theme = dark:Adwaita Dark,light:Adwaita
+background = 101014
+foreground = f2f2f2
+cursor-color = ffffff
+cursor-text = 101014
+cursor-style = block
+cursor-style-blink = false
+EOF
+}
+
+set_qt_theme() {
+  info "Fixing Qt theme"
+
+  mkdir -p "$CONFIG_HOME/Kvantum" "$CONFIG_HOME/qt5ct" "$CONFIG_HOME/qt6ct" "$CONFIG_HOME/hypr"
+  touch "$CONFIG_HOME/hypr/envs.conf"
+
+  grep -qxF 'env = QT_QPA_PLATFORMTHEME,qt5ct' "$CONFIG_HOME/hypr/envs.conf" || echo 'env = QT_QPA_PLATFORMTHEME,qt5ct' >>"$CONFIG_HOME/hypr/envs.conf"
+  grep -qxF 'env = QT_STYLE_OVERRIDE,Adwaita-Dark' "$CONFIG_HOME/hypr/envs.conf" || echo 'env = QT_STYLE_OVERRIDE,Adwaita-Dark' >>"$CONFIG_HOME/hypr/envs.conf"
+
+  backup "$CONFIG_HOME/qt5ct/qt5ct.conf"
+  cat >"$CONFIG_HOME/qt5ct/qt5ct.conf" <<'EOF'
+[Appearance]
+color_scheme_path=
+custom_palette=false
+icon_theme=Adwaita
+standard_dialogs=default
+style=Adwaita-Dark
+EOF
+
+  backup "$CONFIG_HOME/qt6ct/qt6ct.conf"
+  cat >"$CONFIG_HOME/qt6ct/qt6ct.conf" <<'EOF'
+[Appearance]
+color_scheme_path=
+custom_palette=false
+icon_theme=Adwaita
+standard_dialogs=default
+style=Adwaita-Dark
+EOF
+}
+
+fix_omarchy_state() {
+  info "Fixing Omarchy state files"
+
+  mkdir -p "$STATE_HOME/omarchy/toggles/hypr" "$CONFIG_HOME/omarchy/current"
+  touch "$STATE_HOME/omarchy/toggles/hypr/empty.conf"
+
+  if [[ -d $DATA_HOME/omarchy/themes/tokyo-night && ! -e $CONFIG_HOME/omarchy/current/theme ]]; then
+    mkdir -p "$CONFIG_HOME/omarchy/current"
+    ln -sfn "$DATA_HOME/omarchy/themes/tokyo-night" "$CONFIG_HOME/omarchy/current/theme"
+    echo "tokyo-night" >"$CONFIG_HOME/omarchy/current/theme.name"
+  fi
+}
+
+restart_desktop_bits() {
+  info "Restarting desktop components"
+
+  command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null 2>&1 || true
+  command -v pkill >/dev/null 2>&1 && pkill -x waybar >/dev/null 2>&1 || true
+  command -v waybar >/dev/null 2>&1 && setsid waybar >/dev/null 2>&1 &
+  command -v nautilus >/dev/null 2>&1 && nautilus -q >/dev/null 2>&1 || true
+}
+
+main() {
+  [[ ${EUID:-$(id -u)} -ne 0 ]] || {
+    warn "Run this as your normal user, not root."
+    exit 1
+  }
+
+  mkdir -p "$BACKUP_DIR"
+  set_cursor_theme
+  set_gnome_gtk_theme
+  set_terminal_themes
+  set_qt_theme
+  fix_omarchy_state
+  restart_desktop_bits
+
+  info "Visual fix applied."
+  echo "Backup: $BACKUP_DIR"
+  echo "Log out/in or reboot if Nautilus/cursor still looks unchanged."
+}
+
+main "$@"
